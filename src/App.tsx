@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { LayoutDashboard, Activity, Settings, LogOut, Menu, X, Sun, Moon, Save, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { LayoutDashboard, Activity, Settings, LogOut, Menu, X, Sun, Moon, Save, ShieldCheck, Users, Wallet, AlertTriangle } from 'lucide-react';
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -28,9 +28,11 @@ export default function App() {
   const [trades, setTrades] = useState<any[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   
+  // Settings State
   const [exnessAccount, setExnessAccount] = useState('');
   const [exnessPassword, setExnessPassword] = useState('');
   const [exnessServer, setExnessServer] = useState('Exness-MT5Trial9');
+  const [accountMode, setAccountMode] = useState<'demo' | 'live'>('demo');
   const [accountBalance, setAccountBalance] = useState(0);
   const [accountCurrency, setAccountCurrency] = useState('USD');
   const [isSaving, setIsSaving] = useState(false);
@@ -53,6 +55,7 @@ export default function App() {
         if (data) {
           setExnessAccount(data.exness_account || '');
           setExnessServer(data.exness_server || 'Exness-MT5Trial9');
+          setAccountMode(data.account_mode || 'demo');
           setAccountBalance(data.account_balance || 0);
           setAccountCurrency(data.account_currency || 'USD');
         }
@@ -99,10 +102,11 @@ export default function App() {
       exness_account: exnessAccount,
       exness_password: exnessPassword,
       exness_server: exnessServer,
+      account_mode: accountMode,
     }, { onConflict: 'user_id' });
     setIsSaving(false);
     if (error) alert("Error saving: " + error.message);
-    else alert("Settings saved! The bot will now connect to this account.");
+    else alert(`Settings saved! The bot will now connect to your ${accountMode.toUpperCase()} account.`);
   }
 
   const bgMain = isDarkMode ? 'bg-[#0a0a0a]' : 'bg-gray-50';
@@ -128,12 +132,12 @@ export default function App() {
     );
   }
 
-
   const winRate = trades.length > 0 ? (trades.filter(t => Number(t.pnl_abs) > 0).length / trades.length) * 100 : 0;
 
   return (
     <div className={`min-h-screen ${bgMain} ${textMain} font-sans flex flex-col md:flex-row transition-colors duration-200`}>
       
+      {/* Mobile Header */}
       <div className={`md:hidden flex justify-between items-center p-4 border-b ${borderColor} ${bgCard}`}>
         <div className="flex items-center gap-2 text-blue-600">
           <AtisLogo className="w-6 h-6" />
@@ -144,6 +148,7 @@ export default function App() {
         </button>
       </div>
 
+      {/* Sidebar */}
       <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} md:block w-full md:w-64 border-r ${borderColor} p-6 flex flex-col ${bgCard} md:bg-transparent absolute md:relative z-50 h-full md:h-auto`}>
         <div className="hidden md:flex items-center gap-2 text-blue-600 mb-10">
           <AtisLogo className="w-8 h-8" />
@@ -177,6 +182,7 @@ export default function App() {
         </div>
       </div>
 
+      {/* Main Content */}
       <div className="flex-1 p-6 md:p-10 relative">
         <header className="flex justify-between items-center mb-10">
           <div>
@@ -191,13 +197,20 @@ export default function App() {
         {currentTab === 'dashboard' && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-              {/* REAL BALANCE CARD */}
-              <div className={`${bgCard} border border-blue-500/30 p-6 rounded-2xl shadow-sm relative overflow-hidden`}>
+              {/* Dynamic Balance Card */}
+              <div className={`${bgCard} border ${accountMode === 'live' ? 'border-red-500/30' : 'border-blue-500/30'} p-6 rounded-2xl shadow-sm relative overflow-hidden`}>
                 <div className="absolute top-0 right-0 p-4 opacity-10"><Wallet size={60} /></div>
-                <p className={`${textMuted} text-sm mb-2`}>Live Exness Balance</p>
+                <p className={`${textMuted} text-sm mb-2`}>
+                  {accountMode === 'live' ? 'Real Exness Balance' : 'Demo Exness Balance'}
+                </p>
                 <h3 className={`text-3xl font-bold ${textHeading}`}>
                   {accountBalance > 0 ? `${accountBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} ${accountCurrency}` : 'Connecting...'}
                 </h3>
+                {accountMode === 'live' && (
+                  <span className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-red-500 bg-red-500/10 px-2 py-1 rounded">
+                    <AlertTriangle size={12} /> LIVE TRADING
+                  </span>
+                )}
               </div>
               <div className={`${bgCard} border ${borderColor} p-6 rounded-2xl shadow-sm`}>
                 <p className={`${textMuted} text-sm mb-2`}>Open Positions</p>
@@ -213,10 +226,10 @@ export default function App() {
               <div className={`p-6 border-b ${borderColor}`}><h3 className={`text-lg font-semibold ${textHeading}`}>Live Positions</h3></div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-max">
-                  <thead><tr className={`${textMuted} text-sm border-b ${borderColor} ${inputBg}`}><th className="p-4 font-medium">Asset</th><th className="p-4 font-medium">Type</th><th className="p-4 font-medium">Entry Price</th><th className="p-4 font-medium">Stop Loss</th><th className="p-4 font-medium">Time</th></tr></thead>
+                  <thead><tr className={`${textMuted} text-sm border-b ${borderColor} ${inputBg}`}><th className="p-4 font-medium">Asset</th><th className="p-4 font-medium">Type</th><th className="p-4 font-medium">Entry Price</th><th className="p-4 font-medium">Stop Loss</th><th className="p-4 font-medium">Take Profit</th><th className="p-4 font-medium">Time</th></tr></thead>
                   <tbody>
                     {positions.length === 0 ? (
-                      <tr><td colSpan={5} className={`p-8 text-center ${textMuted}`}>No open positions.</td></tr>
+                      <tr><td colSpan={6} className={`p-8 text-center ${textMuted}`}>No open positions.</td></tr>
                     ) : (
                       positions.map((pos) => (
                         <tr key={pos.id} className={`border-b ${borderColor} ${bgHover} transition-colors`}>
@@ -224,6 +237,7 @@ export default function App() {
                           <td className="p-4"><span className="bg-blue-500/10 text-blue-500 px-2 py-1 rounded text-xs font-bold">LONG</span></td>
                           <td className="p-4">{Number(pos.entry_price).toFixed(2)}</td>
                           <td className="p-4 text-red-500">{Number(pos.stop_loss).toFixed(2)}</td>
+                          <td className="p-4 text-green-500">{pos.take_profit ? Number(pos.take_profit).toFixed(2) : '-'}</td>
                           <td className={`p-4 text-sm ${textMuted}`}>{new Date(pos.entry_time).toLocaleString()}</td>
                         </tr>
                       ))
@@ -250,7 +264,15 @@ export default function App() {
                         <td className={`p-4 text-sm ${textMuted}`}>{new Date(trade.entry_time).toLocaleString()}</td>
                         <td className={`p-4 text-sm ${textMuted}`}>{new Date(trade.exit_time).toLocaleString()}</td>
                         <td className={`p-4 font-bold ${Number(trade.pnl_abs) >= 0 ? 'text-green-500' : 'text-red-500'}`}>${Number(trade.pnl_abs).toFixed(2)}</td>
-                        <td className="p-4 text-sm">{trade.exit_reason}</td>
+                        <td className="p-4 text-sm">
+                          <span className={`px-2 py-1 rounded text-xs font-bold ${
+                            trade.exit_reason === 'TP' ? 'bg-green-500/10 text-green-500' : 
+                            trade.exit_reason === 'SL' ? 'bg-red-500/10 text-red-500' : 
+                            'bg-gray-500/10 text-gray-500'
+                          }`}>
+                            {trade.exit_reason}
+                          </span>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -263,12 +285,69 @@ export default function App() {
         {currentTab === 'settings' && (
           <div className={`${bgCard} border ${borderColor} rounded-2xl p-6 md:p-8 max-w-2xl shadow-sm`}>
             <div className="flex items-center gap-3 mb-6"><ShieldCheck className="text-blue-500" size={28} /><h3 className={`text-xl font-bold ${textHeading}`}>Broker Connection</h3></div>
-            <p className={`${textMuted} mb-6`}>Enter your Exness MT5 details below.</p>
+            <p className={`${textMuted} mb-6`}>Enter your Exness MT5 details below. Ensure you select the correct account type.</p>
+            
             <form onSubmit={saveSettings} className="space-y-5">
-              <div><label className={`block text-sm font-medium mb-2 ${textMain}`}>MT5 Account Number</label><input type="text" value={exnessAccount} onChange={e => setExnessAccount(e.target.value)} placeholder="e.g. 477711881" className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required /></div>
-              <div><label className={`block text-sm font-medium mb-2 ${textMain}`}>MT5 Password</label><input type="password" value={exnessPassword} onChange={e => setExnessPassword(e.target.value)} placeholder="••••••••" className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required /></div>
-              <div><label className={`block text-sm font-medium mb-2 ${textMain}`}>Server Name</label><input type="text" value={exnessServer} onChange={e => setExnessServer(e.target.value)} placeholder="Exness-MT5Trial9" className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required /></div>
-              <button type="submit" disabled={isSaving} className="flex items-center justify-center gap-2 w-full md:w-auto px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-50">{isSaving ? 'Saving...' : <><Save size={18} /> Save Credentials</>}</button>
+              
+              {/* ACCOUNT MODE TOGGLE */}
+              <div className={`p-4 rounded-xl border ${borderColor} ${inputBg}`}>
+                <label className={`block text-sm font-medium mb-3 ${textMain}`}>Account Type</label>
+                <div className="flex gap-6">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="accountMode" 
+                      value="demo" 
+                      checked={accountMode === 'demo'} 
+                      onChange={() => {
+                        setAccountMode('demo');
+                        if(exnessServer.startsWith('Exness-MT5Real')) setExnessServer('Exness-MT5Trial9');
+                      }}
+                      className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className={textMain}>Demo (Trial)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="accountMode" 
+                      value="live" 
+                      checked={accountMode === 'live'} 
+                      onChange={() => {
+                        setAccountMode('live');
+                        if(exnessServer.startsWith('Exness-MT5Trial')) setExnessServer('Exness-MT5Real8');
+                      }}
+                      className="w-4 h-4 text-red-600 focus:ring-red-500"
+                    />
+                    <span className={textMain}>Real (Live)</span>
+                  </label>
+                </div>
+                {accountMode === 'live' && (
+                  <div className="mt-3 flex items-start gap-2 text-xs text-red-500 bg-red-500/10 p-3 rounded-lg">
+                    <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                    <p>Warning: You are connecting a live account. The bot will execute real trades with real money. Ensure your risk settings are correct.</p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className={`block text-sm font-medium mb-2 ${textMain}`}>MT5 Account Number</label>
+                <input type="text" value={exnessAccount} onChange={e => setExnessAccount(e.target.value)} placeholder="e.g. 477711881" className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required />
+              </div>
+              
+              <div>
+                <label className={`block text-sm font-medium mb-2 ${textMain}`}>MT5 Password</label>
+                <input type="password" value={exnessPassword} onChange={e => setExnessPassword(e.target.value)} placeholder="••••••••" className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required />
+              </div>
+              
+              <div>
+                <label className={`block text-sm font-medium mb-2 ${textMain}`}>Server Name</label>
+                <input type="text" value={exnessServer} onChange={e => setExnessServer(e.target.value)} placeholder={accountMode === 'live' ? "Exness-MT5Real8" : "Exness-MT5Trial9"} className={`w-full ${inputBg} border ${borderColor} p-3 rounded-lg ${textMain} focus:outline-none focus:border-blue-500`} required />
+              </div>
+              
+              <button type="submit" disabled={isSaving} className={`flex items-center justify-center gap-2 w-full md:w-auto px-6 text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-50 ${accountMode === 'live' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}>
+                {isSaving ? 'Saving...' : <><Save size={18} /> Save Credentials</>}
+              </button>
             </form>
           </div>
         )}
@@ -281,12 +360,17 @@ export default function App() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-max">
-                <thead><tr className={`${textMuted} text-sm border-b ${borderColor} ${inputBg}`}><th className="p-4 font-medium">User ID</th><th className="p-4 font-medium">Exness Account</th><th className="p-4 font-medium">Live Balance</th><th className="p-4 font-medium">Status</th></tr></thead>
+                <thead><tr className={`${textMuted} text-sm border-b ${borderColor} ${inputBg}`}><th className="p-4 font-medium">User ID</th><th className="p-4 font-medium">Exness Account</th><th className="p-4 font-medium">Mode</th><th className="p-4 font-medium">Live Balance</th><th className="p-4 font-medium">Status</th></tr></thead>
                 <tbody>
                   {allUsers.map((user) => (
                     <tr key={user.user_id} className={`border-b ${borderColor} ${bgHover} transition-colors`}>
                       <td className={`p-4 font-mono text-xs ${textMuted}`}>{user.user_id.split('-')[0]}...</td>
                       <td className={`p-4 font-semibold ${textHeading}`}>{user.exness_account || 'Not Connected'}</td>
+                      <td className="p-4">
+                        <span className={`px-2 py-1 rounded text-xs font-bold ${user.account_mode === 'live' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                          {user.account_mode?.toUpperCase() || 'DEMO'}
+                        </span>
+                      </td>
                       <td className={`p-4 ${Number(user.account_balance) > 0 ? 'text-green-500' : textMuted}`}>{user.account_balance ? `${user.account_balance} ${user.account_currency}` : '-'}</td>
                       <td className="p-4">
                         {user.exness_account ? (
