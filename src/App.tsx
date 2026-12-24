@@ -530,4 +530,46 @@ export default function App() {
               <div><h3 className={`text-lg font-semibold ${textHeading}`}>User Management</h3><p className={`text-sm ${textMuted}`}>Total Users: {allUsers.length}</p></div>
               <Users className="text-blue-500" size={24} />
             </div>
-            <
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-max">
+                <thead><tr className={`${textMuted} text-sm border-b ${borderColor} ${inputBg}`}><th className="p-4 font-medium">User ID</th><th className="p-4 font-medium">Email</th><th className="p-4 font-medium">Exness Account</th><th className="p-4 font-medium">Mode</th><th className="p-4 font-medium">Balance</th><th className="p-4 font-medium">Subscription</th><th className="p-4 font-medium">Status</th></tr></thead>
+                <tbody>
+                  {allUsers.map((user) => {
+                    const expired = user.subscription_expires_at && new Date(user.subscription_expires_at) < new Date();
+                    return (
+                      <tr key={user.user_id} className={`border-b ${borderColor} ${bgHover} transition-colors`}>
+                        <td className={`p-4 font-mono text-xs ${textMuted}`}>{user.user_id.split('-')[0]}...</td>
+                        <td className={`p-4 text-sm ${textHeading}`}>{user.email || '-'}</td>
+                        <td className={`p-4 font-semibold ${textHeading}`}>{user.exness_account || 'Not Connected'}</td>
+                        <td className="p-4">
+                          <span className={`px-2 py-1 rounded text-xs font-bold ${user.account_mode === 'live' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                            {user.account_mode?.toUpperCase() || 'DEMO'}
+                          </span>
+                        </td>
+                        <td className={`p-4 ${Number(user.account_balance) > 0 ? 'text-green-500' : textMuted}`}>{user.account_balance ? `${user.account_balance} ${user.account_currency}` : '-'}</td>
+                        <td className="p-4">
+                          {expired ? (
+                            <span className="bg-red-500/10 text-red-500 px-2 py-1 rounded text-xs font-bold">Expired</span>
+                          ) : (
+                            <span className="bg-green-500/10 text-green-500 px-2 py-1 rounded text-xs font-bold">Active</span>
+                          )}
+                        </td>
+                        <td className="p-4">
+                          {user.exness_account ? (
+                            <span className="bg-green-500/10 text-green-500 px-2 py-1 rounded text-xs font-bold">Connected</span>
+                          ) : (
+                            <span className="bg-yellow-500/10 text-yellow-500 px-2 py-1 rounded text-xs font-bold">Pending</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
